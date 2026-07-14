@@ -1,6 +1,7 @@
-# Kimi K2.6 Benchmarking Recipe on 8x NVIDIA H100 80GB (Single-Node)
+# Kimi K2.6 Benchmarking Recipe & Proposed Execution Plan (8x NVIDIA H100 80GB)
 
-This recipe provides the deployment configuration, theoretical sizing calculations, and standardized `vllm bench serve` commands for serving **Moonshot Kimi K2.6 (1.04T MoE)** on a single GCP `a3-highgpu-8g` node equipped with **8x NVIDIA H100 SXM5 80GB GPUs** using reservation `pm-h100s-auto`.
+> **Document Status: PROPOSED BENCHMARKING PLAN**  
+> This recipe outlines the theoretical sizing, serving topology, and `vllm bench serve` matrix planned for **Moonshot Kimi K2.6 (1.04T MoE)** on a single GCP `a3-highgpu-8g` node equipped with **8x NVIDIA H100 SXM5 80GB GPUs** using reservation `pm-h100s-auto`.
 
 ---
 
@@ -32,7 +33,7 @@ $$\text{Max KV Tokens Capacity} = \frac{45 \times 10^9\text{ bytes}}{31,232\text
 
 ---
 
-## 2. Serving Engine Deployment (`launch_vllm.sh`)
+## 2. Proposed Serving Engine Deployment (`launch_vllm.sh`)
 
 Launch the containerized vLLM engine:
 ```bash
@@ -47,7 +48,7 @@ Key flags for maximum throughput & memory efficiency:
 
 ---
 
-## 3. Benchmark Matrix: Context (250K-1M) & Prefix Ratio (60%-90%)
+## 3. Proposed Benchmark Matrix: Context (250K-1M) & Prefix Ratio (60%-90%)
 
 We sweep context length from **250K to 1M in 250K steps** and prefix cache ratios from **60% to 90%** (simulating varying prefix reuse levels in agentic tool-calling workflows). All runs fix generation length at 2,048 tokens.
 
@@ -110,7 +111,7 @@ vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 900000 --num
 
 ## 4. Benchmark Result Collection Template
 
-| Total Input Tokens | Prefix Share Ratio | Prefix Tokens | New/Dynamic Tokens | TTFT Mean (ms) | TTFT P99 (ms) | Output TPS/user | Total System TPS |
+| Total Input Tokens | Prefix Share Ratio | Prefix Tokens | Dynamic Input Tokens | TTFT Mean (ms) | TTFT P99 (ms) | Output TPS/user | Total System TPS |
 |---|---|---|---|---|---|---|---|
 | **250,000** | 60% | 150,000 | 100,000 | | | | |
 | **250,000** | 75% | 187,500 | 62,500 | | | | |
