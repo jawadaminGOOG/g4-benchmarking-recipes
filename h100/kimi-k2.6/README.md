@@ -1,7 +1,7 @@
-# Kimi K2.6 Benchmarking Recipe & Proposed Execution Plan (8x NVIDIA H100 80GB)
+# Kimi K2.6 Benchmarking Recipe (8x NVIDIA H100 80GB) — Kickoff
 
-> **Document Status: PROPOSED BENCHMARKING PLAN**  
-> This recipe outlines the theoretical sizing, serving topology, and `vllm bench serve` matrix planned for **Moonshot Kimi K2.6 (1.04T MoE)** on a single GCP `a3-highgpu-8g` node equipped with **8x NVIDIA H100 SXM5 80GB GPUs** using reservation `pm-h100s-auto`.
+> **Document Status: EXPERIMENT KICKOFF / IN PROGRESS**  
+> Active experiment branch for serving and benchmarking **Moonshot Kimi K2.6 (1.04T MoE)** on a single GCP `a3-highgpu-8g` node equipped with **8x NVIDIA H100 SXM5 80GB GPUs** using reservation `pm-h100s-auto`.
 
 ---
 
@@ -29,87 +29,30 @@ $$\text{Total KV Cache per token (61 layers)} = 61 \times 512\text{ bytes} = 31,
 ### Context Capacity Forecast
 $$\text{Max KV Tokens Capacity} = \frac{45 \times 10^9\text{ bytes}}{31,232\text{ bytes/token}} \approx \mathbf{1,440,000\text{ tokens across the node}}$$
 
-> **Key takeaway:** On 8x H100 80GB GPUs, Kimi K2.6 FP8 KV cache can hold up to **~1.44 million context tokens simultaneously**, making 250k to 1M input token processing fully feasible on a single node.
-
 ---
 
-## 2. Proposed Serving Engine Deployment (`launch_vllm.sh`)
+## 2. Serving Engine Deployment (`launch_vllm.sh`)
 
 Launch the containerized vLLM engine:
 ```bash
 ./launch_vllm.sh
 ```
 
-Key flags for maximum throughput & memory efficiency:
-- `--tensor-parallel-size 8`: Shards across 8 H100 SXM5 GPUs.
-- `--kv-cache-dtype fp8`: 50% memory compression for KV cache.
-- `--enable-prefix-caching`: Enables KV cache sharing across agentic multi-turn turns.
-- `--speculative-config '{"method":"eagle3","model":"lightseekorg/kimi-k2.6-eagle3","num_speculative_tokens":3}'`: EAGLE-3 speculative decoding for +60-90% generation throughput.
-
 ---
 
-## 3. Proposed Benchmark Matrix: Context (250K-1M) & Prefix Ratio (60%-90%)
+## 3. Automated Experiment Kickoff & Execution
 
-We sweep context length from **250K to 1M in 250K steps** and prefix cache ratios from **60% to 90%** (simulating varying prefix reuse levels in agentic tool-calling workflows). All runs fix generation length at 2,048 tokens.
-
-### Sweep Command Generation Matrix
+On the target VM, launch the automated sweep runner across all 12 context and prefix caching configurations:
 
 ```bash
-# Common Parameters
-MODEL_ARG="--backend openai-chat --model moonshotai/Kimi-K2.6 --served-model-name kimi-k2.6 --dataset-name random --endpoint /v1/chat/completions --random-output-len 2048"
-
-# ------------------------------------------------------------------------------
-# 1. 250,000 Input Tokens (250K Context)
-# ------------------------------------------------------------------------------
-# 250K @ 60% Prefix Cache Ratio (150K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 150000 --num-prompts 32 --max-concurrency 8
-
-# 250K @ 75% Prefix Cache Ratio (187.5K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 187500 --num-prompts 32 --max-concurrency 8
-
-# 250K @ 90% Prefix Cache Ratio (225K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 225000 --num-prompts 32 --max-concurrency 8
-
-# ------------------------------------------------------------------------------
-# 2. 500,000 Input Tokens (500K Context)
-# ------------------------------------------------------------------------------
-# 500K @ 60% Prefix Cache Ratio (300K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 300000 --num-prompts 16 --max-concurrency 4
-
-# 500K @ 75% Prefix Cache Ratio (375K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 375000 --num-prompts 16 --max-concurrency 4
-
-# 500K @ 90% Prefix Cache Ratio (450K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 450000 --num-prompts 16 --max-concurrency 4
-
-# ------------------------------------------------------------------------------
-# 3. 750,000 Input Tokens (750K Context)
-# ------------------------------------------------------------------------------
-# 750K @ 60% Prefix Cache Ratio (450K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 450000 --num-prompts 12 --max-concurrency 3
-
-# 750K @ 75% Prefix Cache Ratio (562.5K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 562500 --num-prompts 12 --max-concurrency 3
-
-# 750K @ 90% Prefix Cache Ratio (675K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 675000 --num-prompts 12 --max-concurrency 3
-
-# ------------------------------------------------------------------------------
-# 4. 1,000,000 Input Tokens (1M Context)
-# ------------------------------------------------------------------------------
-# 1M @ 60% Prefix Cache Ratio (600K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 600000 --num-prompts 8 --max-concurrency 2
-
-# 1M @ 75% Prefix Cache Ratio (750K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 750000 --num-prompts 8 --max-concurrency 2
-
-# 1M @ 90% Prefix Cache Ratio (900K prefix tokens)
-vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 900000 --num-prompts 8 --max-concurrency 2
+./run_sweep.sh
 ```
 
 ---
 
-## 4. Benchmark Result Collection Template
+## 4. Benchmark Result Log Matrix
+
+Results will be automatically populated into `benchmark_results_*/sweep_summary.csv`.
 
 | Total Input Tokens | Prefix Share Ratio | Prefix Tokens | Dynamic Input Tokens | TTFT Mean (ms) | TTFT P99 (ms) | Output TPS/user | Total System TPS |
 |---|---|---|---|---|---|---|---|
