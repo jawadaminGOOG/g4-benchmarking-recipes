@@ -47,83 +47,80 @@ Key flags for maximum throughput & memory efficiency:
 
 ---
 
-## 3. Standardized `vllm bench serve` Context Sweep (250K to 1M Tokens)
+## 3. Benchmark Matrix: Context (250K-1M) & Prefix Ratio (60%-90%)
 
-To benchmark agentic long-context workloads with high prefix cache hit rates (90% prefix cache sharing rate), we execute `vllm bench serve` with `--prefix-len` configured at 90% of the target context length and 2,048 output generation tokens.
+We sweep context length from **250K to 1M in 250K steps** and prefix cache ratios from **60% to 90%** (simulating varying prefix reuse levels in agentic tool-calling workflows). All runs fix generation length at 2,048 tokens.
 
-### Step 1: Ensure Server is Healthy
+### Sweep Command Generation Matrix
+
 ```bash
-curl http://localhost:8001/v1/models
-```
+# Common Parameters
+MODEL_ARG="--backend openai-chat --model moonshotai/Kimi-K2.6 --served-model-name kimi-k2.6 --dataset-name random --endpoint /v1/chat/completions --random-output-len 2048"
 
-### Step 2: Context Length Sweep Matrix (250K, 500K, 750K, 1M)
+# ------------------------------------------------------------------------------
+# 1. 250,000 Input Tokens (250K Context)
+# ------------------------------------------------------------------------------
+# 250K @ 60% Prefix Cache Ratio (150K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 150000 --num-prompts 32 --max-concurrency 8
 
-#### A. 250,000 Tokens (250K Sweep)
-```bash
-vllm bench serve \
-  --backend openai-chat \
-  --model moonshotai/Kimi-K2.6 \
-  --served-model-name kimi-k2.6 \
-  --dataset-name random \
-  --random-input-len 250000 \
-  --prefix-len 225000 \
-  --random-output-len 2048 \
-  --num-prompts 32 \
-  --max-concurrency 8 \
-  --endpoint /v1/chat/completions
-```
+# 250K @ 75% Prefix Cache Ratio (187.5K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 187500 --num-prompts 32 --max-concurrency 8
 
-#### B. 500,000 Tokens (500K Sweep)
-```bash
-vllm bench serve \
-  --backend openai-chat \
-  --model moonshotai/Kimi-K2.6 \
-  --served-model-name kimi-k2.6 \
-  --dataset-name random \
-  --random-input-len 500000 \
-  --prefix-len 450000 \
-  --random-output-len 2048 \
-  --num-prompts 16 \
-  --max-concurrency 4 \
-  --endpoint /v1/chat/completions
-```
+# 250K @ 90% Prefix Cache Ratio (225K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 250000 --prefix-len 225000 --num-prompts 32 --max-concurrency 8
 
-#### C. 750,000 Tokens (750K Sweep)
-```bash
-vllm bench serve \
-  --backend openai-chat \
-  --model moonshotai/Kimi-K2.6 \
-  --served-model-name kimi-k2.6 \
-  --dataset-name random \
-  --random-input-len 750000 \
-  --prefix-len 675000 \
-  --random-output-len 2048 \
-  --num-prompts 12 \
-  --max-concurrency 3 \
-  --endpoint /v1/chat/completions
-```
+# ------------------------------------------------------------------------------
+# 2. 500,000 Input Tokens (500K Context)
+# ------------------------------------------------------------------------------
+# 500K @ 60% Prefix Cache Ratio (300K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 300000 --num-prompts 16 --max-concurrency 4
 
-#### D. 1,000,000 Tokens (1M Sweep)
-```bash
-vllm bench serve \
-  --backend openai-chat \
-  --model moonshotai/Kimi-K2.6 \
-  --served-model-name kimi-k2.6 \
-  --dataset-name random \
-  --random-input-len 1000000 \
-  --prefix-len 900000 \
-  --random-output-len 2048 \
-  --num-prompts 8 \
-  --max-concurrency 2 \
-  --endpoint /v1/chat/completions
+# 500K @ 75% Prefix Cache Ratio (375K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 375000 --num-prompts 16 --max-concurrency 4
+
+# 500K @ 90% Prefix Cache Ratio (450K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 500000 --prefix-len 450000 --num-prompts 16 --max-concurrency 4
+
+# ------------------------------------------------------------------------------
+# 3. 750,000 Input Tokens (750K Context)
+# ------------------------------------------------------------------------------
+# 750K @ 60% Prefix Cache Ratio (450K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 450000 --num-prompts 12 --max-concurrency 3
+
+# 750K @ 75% Prefix Cache Ratio (562.5K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 562500 --num-prompts 12 --max-concurrency 3
+
+# 750K @ 90% Prefix Cache Ratio (675K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 750000 --prefix-len 675000 --num-prompts 12 --max-concurrency 3
+
+# ------------------------------------------------------------------------------
+# 4. 1,000,000 Input Tokens (1M Context)
+# ------------------------------------------------------------------------------
+# 1M @ 60% Prefix Cache Ratio (600K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 600000 --num-prompts 8 --max-concurrency 2
+
+# 1M @ 75% Prefix Cache Ratio (750K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 750000 --num-prompts 8 --max-concurrency 2
+
+# 1M @ 90% Prefix Cache Ratio (900K prefix tokens)
+vllm bench serve $MODEL_ARG --random-input-len 1000000 --prefix-len 900000 --num-prompts 8 --max-concurrency 2
 ```
 
 ---
 
-## 4. Primary Metrics Recorded by `vllm bench serve`
+## 4. Benchmark Result Collection Template
 
-For each context increment sweep, record:
-1. **Time To First Token (TTFT)**: Mean and P99 latency (ms). Contrast initial cold prefill vs. prefix-cached warm requests.
-2. **Inter-Token Latency (ITL)**: Mean and P99 token emission interval (ms).
-3. **Generation Speed**: Effective output tokens per second per user.
-4. **Aggregate Throughput**: Total combined input + output system tokens per second across GPUs.
+| Total Input Tokens | Prefix Share Ratio | Prefix Tokens | New/Dynamic Tokens | TTFT Mean (ms) | TTFT P99 (ms) | Output TPS/user | Total System TPS |
+|---|---|---|---|---|---|---|---|
+| **250,000** | 60% | 150,000 | 100,000 | | | | |
+| **250,000** | 75% | 187,500 | 62,500 | | | | |
+| **250,000** | 90% | 225,000 | 25,000 | | | | |
+| **500,000** | 60% | 300,000 | 200,000 | | | | |
+| **500,000** | 75% | 375,000 | 125,000 | | | | |
+| **500,000** | 90% | 450,000 | 50,000 | | | | |
+| **750,000** | 60% | 450,000 | 300,000 | | | | |
+| **750,000** | 75% | 562,500 | 187,500 | | | | |
+| **750,000** | 90% | 675,000 | 75,000 | | | | |
+| **1,000,000** | 60% | 600,000 | 400,000 | | | | |
+| **1,000,000** | 75% | 750,000 | 250,000 | | | | |
+| **1,000,000** | 90% | 900,000 | 100,000 | | | | |
