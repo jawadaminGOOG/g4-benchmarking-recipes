@@ -50,5 +50,5 @@ run_bench() {
 }
 
 sudo docker exec kimi-ray-head mkdir -p /tmp/results
-run_bench 980000 "0.00" 1
-# run_bench 980000 "0.00" 4
+run_bench 950000 "0.00" 1
+# run_bench 950000 "0.00" 4

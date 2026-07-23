@@ -31,14 +31,12 @@ End-to-end guide and benchmark results for natively running large context window
 
 #### 1M Context Scaling (YaRN factor: 256.0)
 
-| Configuration | Concurrency | Mean TTFT | Mean TPOT | P50 TPOT | P99 TPOT | Per-Stream Decode Speed | System Decode Throughput | System Throughput |
-|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **TCPXO + YaRN (No EAGLE)** | C=1 | - | - | - | - | ~0.12 req/s | - | - |
-| **TCPXO + EAGLE3 + YaRN** | C=1 | DNF (CUDA Error) | DNF | DNF | DNF | DNF | DNF | DNF |
+| Context Size | Topology (TP/PP) | EAGLE | Concurrent | Generated Tokens | Throughput (tok/s) | Mean TPOT (ms) | P99 TTFT (s) |
+|--------------|------------------|-------|------------|------------------|--------------------|----------------|--------------|
+| 1,000,000    | TP=16, PP=1      | No    | 1          | DNF              | DNF                | DNF (CUDA Err) | DNF          |
+| 1,000,000    | TP=16, PP=1      | Yes   | 1          | DNF              | DNF                | DNF (CUDA Err) | DNF          |
 
-*\*Note: Without EAGLE3, the engine successfully processed the ~1M context window without crashing the network graphs or overflowing PyTorch VRAM allocations, circumventing the CUDA illegal memory address faults seen with the draft model. However, output generation was truncated early due to `vllm bench` context bounds wrapping against max_model_len limits.*
-
-> **Hardware Constraint Reached**: DeepSeek V2 + EAGLE3 heavily fragments the block allocator table at exactly 1M tokens. At this scale, 16x H100s mapped with `gpu-memory-utilization 0.95` mathematically cap out at ~1.013M KV cache tokens. With YaRN scaling factor 256.0 and tensor parallelism across dual nodes, the speculative decoding loop inherently triggers an illegal memory address (`CUDA error: an illegal memory access was encountered` in the RMSNorm block) on the very first target-verification step. Concurrency > 1 is physically impossible, and even C=1 triggers an overflow in the network-graph fused kernel.
+> **Hardware Constraint Reached**: DeepSeek V2/Kimi K2.6 heavily fragments the block allocator table at ~1M tokens (the limits of MLA FlashAttention). At this scale, 16x H100s mapped with `gpu-memory-utilization 0.95` mathematically cap out at exactly ~1.013M KV cache tokens on FP8 quantization. With YaRN scaling factor 256.0, executing prefill context anywhere over ~950,000 inherently triggers an illegal memory address overflow (`CUDA error: an illegal memory access was encountered` from `_vllm_fa3_C.fwd`) during the chunked attention allocation loops, regardless of whether speculative decoding draft models are enabled or not. Concurrency > 1 is physically impossible, and even C=1 triggers an overflow in the network-graph fused kernel.
 
 ---
 

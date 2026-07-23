@@ -34,8 +34,6 @@ exec vllm serve "${MODEL}" \
   --enable-chunked-prefill \
   --max-num-batched-tokens 16384 \
   --max-num-seqs 16 \
-    \
-
   --enable-auto-tool-choice \
   --tool-call-parser kimi_k2 \
   --reasoning-parser kimi_k2 \
