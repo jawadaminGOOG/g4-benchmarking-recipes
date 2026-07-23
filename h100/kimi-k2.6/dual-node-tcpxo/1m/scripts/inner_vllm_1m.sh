@@ -27,14 +27,14 @@ exec vllm serve "${MODEL}" \
   --distributed-executor-backend ray \
   --disable-custom-all-reduce \
   --enforce-eager \
-  --gpu-memory-utilization 0.94 \
+  --gpu-memory-utilization 0.95 \
   --kv-cache-dtype fp8 \
-  --max-model-len 1048576 \
-  --hf-overrides '{"rope_scaling": {"type": "yarn", "factor": 256.0, "original_max_position_embeddings": 4096, "beta_fast": 32.0, "beta_slow": 1.0}}' \
+  --max-model-len 983040 \
+  --hf-overrides '{"rope_scaling": {"type": "yarn", "rope_type": "yarn", "factor": 256.0, "original_max_position_embeddings": 4096, "beta_fast": 32.0, "beta_slow": 1.0}}' \
   --enable-chunked-prefill \
   --max-num-batched-tokens 16384 \
   --max-num-seqs 16 \
-  --enable-prefix-caching \
+    \
   --speculative-config '{"model":"/mnt/disks/local_nvme/models/kimi-k2.6-eagle3-mla","method":"eagle3","num_speculative_tokens":4,"draft_tensor_parallel_size":16}' \
   --enable-auto-tool-choice \
   --tool-call-parser kimi_k2 \

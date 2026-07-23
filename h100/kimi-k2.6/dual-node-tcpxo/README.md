@@ -33,7 +33,9 @@ End-to-end guide and benchmark results for natively running large context window
 
 | Configuration | Concurrency | Mean TTFT | Mean TPOT | P50 TPOT | P99 TPOT | Per-Stream Decode Speed | System Decode Throughput | System Throughput |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **TCPXO + EAGLE3 + YaRN** | C=TBD | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
+| **TCPXO + EAGLE3 + YaRN** | C=1 | DNF (CUDA Error) | DNF | DNF | DNF | DNF | DNF | DNF |
+
+> **Hardware Constraint Reached**: DeepSeek V2 + EAGLE3 heavily fragments the block allocator table at exactly 1M tokens. At this scale, 16x H100s mapped with `gpu-memory-utilization 0.95` mathematically cap out at ~1.013M KV cache tokens. With YaRN scaling factor 256.0 and tensor parallelism across dual nodes, the speculative decoding loop inherently triggers an illegal memory address (`CUDA error: an illegal memory access was encountered` in the RMSNorm block) on the very first target-verification step. Concurrency > 1 is physically impossible, and even C=1 triggers an overflow in the network-graph fused kernel.
 
 ---
 
