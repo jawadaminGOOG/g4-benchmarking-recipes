@@ -35,7 +35,7 @@ exec vllm serve "${MODEL}" \
   --max-num-batched-tokens 16384 \
   --max-num-seqs 16 \
     \
-  --speculative-config '{"model":"/mnt/disks/local_nvme/models/kimi-k2.6-eagle3-mla","method":"eagle3","num_speculative_tokens":4,"draft_tensor_parallel_size":16}' \
+
   --enable-auto-tool-choice \
   --tool-call-parser kimi_k2 \
   --reasoning-parser kimi_k2 \

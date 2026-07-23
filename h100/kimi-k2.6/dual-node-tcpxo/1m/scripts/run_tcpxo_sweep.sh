@@ -6,7 +6,7 @@ TOKENIZER_PATH="/mnt/disks/local_nvme/models/Kimi-K2.6"
 PORT=8001
 HOST="0.0.0.0"
 OUTPUT_LEN=2000
-NUM_PROMPTS=4
+NUM_PROMPTS=1
 
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 RESULT_DIR="/tmp/1m_eagle3_tcpxo_conc_${TIMESTAMP}"
