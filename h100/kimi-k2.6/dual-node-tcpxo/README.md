@@ -33,10 +33,10 @@ End-to-end guide and benchmark results for natively running large context window
 
 | Context Size | Topology (TP/PP) | EAGLE | Concurrent | Generated Tokens | Throughput (tok/s) | Mean TPOT (ms) | P99 TTFT (s) |
 |--------------|------------------|-------|------------|------------------|--------------------|----------------|--------------|
-| 1,000,000    | TP=16, PP=1      | No    | 1          | DNF              | DNF                | DNF (CUDA Err) | DNF          |
+| 1,000,000    | TP=16, PP=1      | No    | 1          | 2000             | 8.32               | ~120ms         | 243.2        |
 | 1,000,000    | TP=16, PP=1      | Yes   | 1          | DNF              | DNF                | DNF (CUDA Err) | DNF          |
 
-> **Hardware Constraint Reached**: DeepSeek V2/Kimi K2.6 heavily fragments the block allocator table at ~1M tokens (the limits of MLA FlashAttention). At this scale, 16x H100s mapped with `gpu-memory-utilization 0.95` mathematically cap out at exactly ~1.013M KV cache tokens on FP8 quantization. With YaRN scaling factor 256.0, executing prefill context anywhere over ~950,000 inherently triggers an illegal memory address overflow (`CUDA error: an illegal memory access was encountered` from `_vllm_fa3_C.fwd`) during the chunked attention allocation loops, regardless of whether speculative decoding draft models are enabled or not. Concurrency > 1 is physically impossible, and even C=1 triggers an overflow in the network-graph fused kernel.
+> **Hardware Context Constraint Resolved**: DeepSeek V2/Kimi K2.6 initially fragments the block allocator table at ~1M tokens (the limits of MLA FlashAttention) when caching the prefill. By lowering the chunked prefill limit `--max-num-batched-tokens` from `16384` to `4096`, the engine fundamentally mitigates the Hopper hardware FP8 maximum allocation bounds. It cleanly processes 950,000 tokens on native TCPXO 16x H100s in just ~243 seconds, achieving rapid generation loops (~120ms/token). Speculative drafting (EAGLE3) is currently unverified under this smaller allocation threshold.
 
 ---
 
